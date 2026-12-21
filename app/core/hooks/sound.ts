@@ -1,8 +1,11 @@
 import { onMounted, watchEffect } from 'vue'
 import { useSettingStore } from '../stores/setting'
+import { useBaseStore } from '../stores/base'
+import { useRuntimeStore } from '../stores/runtime'
 import { ref } from 'vue'
 
 import { ENV, PronunciationApi, SoundFileOptions } from '../config/env'
+import { withAppBaseURL } from '../utils/base-url'
 import { Toast } from '@/base'
 
 /**
@@ -150,6 +153,7 @@ export function resetActiveWordPlayCount(word: string) {
 }
 
 let cachedWordAudio: HTMLAudioElement | null = null
+let cachedTtsAudio: HTMLAudioElement | null = null
 let wordPlaybackGeneration = 0
 let ttsPlaybackGeneration = 0
 
@@ -160,6 +164,26 @@ function getCachedWordAudio(): HTMLAudioElement | null {
   return cachedWordAudio
 }
 
+function getCachedTtsAudio(): HTMLAudioElement | null {
+  if (!cachedTtsAudio && typeof Audio !== 'undefined') {
+    cachedTtsAudio = new Audio()
+  }
+  return cachedTtsAudio
+}
+
+function stopAudioElement(audio: HTMLAudioElement | null) {
+  if (!audio) return
+  audio.onended = null
+  audio.onerror = null
+  audio.onplay = null
+  audio.pause()
+  audio.currentTime = 0
+}
+
+function getGermanTtsUrl(text: string): string {
+  return withAppBaseURL(`/api/tts?lang=de&text=${encodeURIComponent(text)}`)
+}
+
 export function cancelWordPracticeAudio() {
   wordPlaybackGeneration++
   ttsPlaybackGeneration++
@@ -167,17 +191,39 @@ export function cancelWordPracticeAudio() {
     speechSynthesis.pause()
     speechSynthesis.cancel()
   }
-  const wordAudio = getCachedWordAudio()
-  if (wordAudio) {
-    wordAudio.onended = null
-    wordAudio.onerror = null
-    wordAudio.pause()
-    wordAudio.currentTime = 0
+  stopAudioElement(getCachedWordAudio())
+  stopAudioElement(getCachedTtsAudio())
+}
+
+function getCurrentDictLanguage(): string {
+  const baseStore = useBaseStore()
+  const runtimeStore = useRuntimeStore()
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : ''
+  const editLang = runtimeStore.editDict?.id ? runtimeStore.editDict.language : ''
+  const studyLang = baseStore.sdict?.id ? baseStore.sdict.language : ''
+
+  if (/(^|\/)dict(\/|$)/.test(pathname)) {
+    return editLang || studyLang || 'en'
   }
+
+  const routeMatch = pathname.match(/(?:^|\/)(?:practice-words|words-test)\/([^/]+)/)
+  if (routeMatch?.[1]) {
+    let routeDictId = routeMatch[1]
+    try {
+      routeDictId = decodeURIComponent(routeMatch[1])
+    } catch {}
+    const matched = baseStore.word.bookList.find(
+      v => String(v.id) === routeDictId || String(v.enName) === routeDictId
+    )
+    if (matched?.language) return matched.language
+  }
+
+  return studyLang || editLang || 'en'
 }
 
 export function usePlayWordAudio() {
   const settingStore = useSettingStore()
+  const ttsPlay = useTTsPlayAudio()
 
   onMounted(() => {
     // @ts-ignore SSR guard
@@ -209,38 +255,82 @@ export function usePlayWordAudio() {
       }, 5000)
     }
     // console.log('playAudio-handle', handle, playbackRate)
+    const isGerman = getCurrentDictLanguage() === 'de'
     let url = `${PronunciationApi}${word}&type=2`
-    if (settingStore.soundType === 'uk') {
+    if (isGerman) {
+      url = getGermanTtsUrl(word)
+    } else if (settingStore.soundType === 'uk') {
       url = `${PronunciationApi}${word}&type=1`
     }
     let onended = () => {
       if (generation !== wordPlaybackGeneration) return
       onEnd?.()
     }
-    wordAudio.onended = onended
-    wordAudio.onplay = () => onPlay?.()
-    wordAudio.onerror = () => {
-      if (generation !== wordPlaybackGeneration) return
-      const ttsPlay = useTTsPlayAudio()
-      ttsPlay(word, { rate: playbackRate, onEnd: onended })
+    let fallbackTriggered = false
+    const fallbackToTts = () => {
+      if (fallbackTriggered || generation !== wordPlaybackGeneration) return
+      fallbackTriggered = true
+      wordAudio.onerror = null
+      wordAudio.onended = null
+      wordAudio.onplay = null
+      ttsPlay(word, {
+        lang: isGerman ? 'de-DE' : undefined,
+        rate: playbackRate,
+        volume: settingStore.wordSoundVolume / 100,
+        skipRemote: true,
+        onPlay,
+        onEnd: onended,
+      })
     }
+    wordAudio.onended = onended
+    wordAudio.onplay = () => {
+      if (generation !== wordPlaybackGeneration) return
+      onPlay?.()
+    }
+    wordAudio.onerror = fallbackToTts
     wordAudio.src = url
     wordAudio.volume = settingStore.wordSoundVolume / 100
     wordAudio.playbackRate = playbackRate
-    void wordAudio.play()
+    void wordAudio.play().catch((err: any) => {
+      if (generation !== wordPlaybackGeneration) return
+      if (err?.name === 'AbortError' || err?.name === 'NotAllowedError') return
+      fallbackToTts()
+    })
   }
 
   return playAudio
 }
 
-function getVoicesAsync() {
-  return new Promise(resolve => {
-    const voices = speechSynthesis.getVoices()
-    if (voices.length) return resolve(voices)
+function normalizeVoiceLang(lang?: string): string {
+  return (lang ?? '').replace(/_/g, '-').toLowerCase()
+}
 
-    speechSynthesis.onvoiceschanged = () => {
+function getVoicesAsync(targetLang?: string): Promise<SpeechSynthesisVoice[]> {
+  return new Promise(resolve => {
+    const targetPrefix = targetLang ? normalizeVoiceLang(targetLang).split('-')[0] : ''
+    const hasExpectedVoices = (list: SpeechSynthesisVoice[]) => {
+      if (!list.length) return false
+      if (!targetPrefix) return true
+      return list.some(v => normalizeVoiceLang(v.lang).startsWith(targetPrefix))
+    }
+
+    const initial = speechSynthesis.getVoices()
+    if (hasExpectedVoices(initial)) return resolve(initial)
+
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      speechSynthesis.removeEventListener('voiceschanged', onVoicesChanged)
       resolve(speechSynthesis.getVoices())
     }
+    const onVoicesChanged = () => {
+      const updated = speechSynthesis.getVoices()
+      if (hasExpectedVoices(updated)) finish()
+    }
+    const timer = setTimeout(finish, 800)
+    speechSynthesis.addEventListener('voiceschanged', onVoicesChanged)
   })
 }
 
@@ -249,6 +339,8 @@ export interface TTsPlayOptions {
   volume?: number
   pitch?: number
   lang?: string
+  skipRemote?: boolean
+  onPlay?: () => void
   onEnd?: () => void
 }
 
@@ -256,36 +348,108 @@ export function useTTsPlayAudio() {
   const settingStore = useSettingStore()
 
   function play(text: string, options: TTsPlayOptions = {}) {
-    if (!text || typeof speechSynthesis === 'undefined') return
+    if (!text) return
     const generation = ++ttsPlaybackGeneration
-    speechSynthesis.cancel() // 防止 Chrome 队列卡死
-    let msg = new SpeechSynthesisUtterance(text)
-    msg.rate = options.rate ?? settingStore.wordSoundSpeed
-    msg.volume = options.volume ?? settingStore.wordSoundVolume / 100
-    msg.pitch = options.pitch ?? 1
-    msg.lang = options.lang ?? 'en-US'
-    msg.onend = () => options.onEnd?.()
-    msg.onerror = () => options.onEnd?.()
-    getVoicesAsync().then((voices: any[]) => {
+    stopAudioElement(getCachedTtsAudio())
+    if (typeof speechSynthesis !== 'undefined') {
+      speechSynthesis.cancel() // 防止 Chrome 队列卡死
+    }
+    const targetLang = options.lang ?? (getCurrentDictLanguage() === 'de' ? 'de-DE' : 'en-US')
+    const playViaWebSpeech = () => {
       if (generation !== ttsPlaybackGeneration) return
-      // 优先使用用户在当前浏览器配置的声色
-      const browserKey = getBrowserKey()
-      const savedVoiceName = settingStore?.ttsVoiceMap?.find(v => v.key === browserKey)?.voice
-      if (savedVoiceName) {
-        const savedVoice = voices.find(v => v.name === savedVoiceName)
-        if (savedVoice) {
-          msg.voice = savedVoice
+      if (typeof speechSynthesis === 'undefined') {
+        options.onEnd?.()
+        return
+      }
+      let msg = new SpeechSynthesisUtterance(text)
+      msg.rate = options.rate ?? settingStore.wordSoundSpeed
+      msg.volume = options.volume ?? settingStore.wordSoundVolume / 100
+      msg.pitch = options.pitch ?? 1
+      msg.lang = targetLang
+      msg.onstart = () => {
+        if (generation !== ttsPlaybackGeneration) return
+        options.onPlay?.()
+      }
+      msg.onend = () => {
+        if (generation !== ttsPlaybackGeneration) return
+        options.onEnd?.()
+      }
+      msg.onerror = () => {
+        if (generation !== ttsPlaybackGeneration) return
+        options.onEnd?.()
+      }
+      getVoicesAsync(targetLang).then((voices: SpeechSynthesisVoice[]) => {
+        if (generation !== ttsPlaybackGeneration) return
+        if (normalizeVoiceLang(targetLang).startsWith('de')) {
+          msg.lang = 'de-DE'
+          const deVoices = voices.filter(v => normalizeVoiceLang(v.lang).startsWith('de'))
+          if (deVoices.length) {
+            msg.voice =
+              deVoices.find(v => normalizeVoiceLang(v.lang) === 'de-de' && !v.localService) ??
+              deVoices.find(v => normalizeVoiceLang(v.lang) === 'de-de') ??
+              deVoices[0]
+          }
+          if (speechSynthesis.paused) speechSynthesis.resume()
           speechSynthesis.speak(msg)
           return
         }
+        // 优先使用用户在当前浏览器配置的声色
+        const browserKey = getBrowserKey()
+        const savedVoiceName = settingStore?.ttsVoiceMap?.find(v => v.key === browserKey)?.voice
+        if (savedVoiceName) {
+          const savedVoice = voices.find(v => v.name === savedVoiceName)
+          if (savedVoice) {
+            msg.voice = savedVoice
+            speechSynthesis.speak(msg)
+            return
+          }
+        }
+        // 回退：优先找 Emma / US，否则取第一个英文声色
+        let voiceList = voices.filter(v => v.lang === 'en-US')
+        if (voiceList && voiceList.length) {
+          msg.voice = voiceList.find(v => v.name.includes('US') || v.name.includes('Emma')) ?? voiceList[0]
+        }
+        speechSynthesis.speak(msg)
+      })
+    }
+
+    if (!options.skipRemote && normalizeVoiceLang(targetLang).startsWith('de')) {
+      const ttsAudio = getCachedTtsAudio()
+      if (ttsAudio) {
+        let fallbackTriggered = false
+        const fallbackToSpeech = () => {
+          if (fallbackTriggered || generation !== ttsPlaybackGeneration) return
+          fallbackTriggered = true
+          ttsAudio.onerror = null
+          ttsAudio.onended = null
+          ttsAudio.onplay = null
+          playViaWebSpeech()
+        }
+        ttsAudio.onplay = () => {
+          if (generation !== ttsPlaybackGeneration) return
+          options.onPlay?.()
+        }
+        ttsAudio.onended = () => {
+          if (generation !== ttsPlaybackGeneration) return
+          options.onEnd?.()
+        }
+        ttsAudio.onerror = fallbackToSpeech
+        ttsAudio.src = getGermanTtsUrl(text)
+        ttsAudio.volume = options.volume ?? settingStore.wordSoundVolume / 100
+        ttsAudio.playbackRate = options.rate ?? settingStore.wordSoundSpeed
+        void ttsAudio.play().catch((err: any) => {
+          if (generation !== ttsPlaybackGeneration || err?.name === 'AbortError') return
+          if (err?.name === 'NotAllowedError') {
+            options.onEnd?.()
+            return
+          }
+          fallbackToSpeech()
+        })
+        return
       }
-      // 回退：优先找 Emma / US，否则取第一个英文声色
-      let voiceList = voices.filter(v => v.lang === 'en-US')
-      if (voiceList && voiceList.length) {
-        msg.voice = voiceList.find(v => v.name.includes('US') || v.name.includes('Emma')) ?? voiceList[0]
-      }
-      speechSynthesis.speak(msg)
-    })
+    }
+
+    playViaWebSpeech()
   }
 
   return play

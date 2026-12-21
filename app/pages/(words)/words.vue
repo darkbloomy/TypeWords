@@ -218,8 +218,9 @@ async function init() {
   if (studyIndex >= 3) {
     if (!store.sdict.custom && !store.sdict.words.length) {
       let dictList = await fetch(resourceWrap(DICT_LIST.WORD.ALL)).then(r => r.json())
-      let dict = await _getDictDataByUrl(store.sdict)
       let r = dictList.find(v => [v.enName, v.id].includes(store.sdict.id))
+      if (r?.language) store.word.bookList[studyIndex].language = r.language
+      let dict = await _getDictDataByUrl(store.sdict)
       if (r) {
         store.word.bookList[studyIndex].words = dict.words
         store.word.bookList[studyIndex].id = r.id

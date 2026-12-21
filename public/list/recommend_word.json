@@ -20,5 +20,27 @@
     "hidden": false,
     "category": "中国考试",
     "tags": ["大学英语"]
+  },
+  {
+    "id": 900001,
+    "enName": "de_test_10",
+    "name": "德语核心名词测试（10词）",
+    "description": "德语基础测试词库，包含 der/die/das 冠词与 ä/ö/ü/ß 特殊字符",
+    "categoryId": 2,
+    "url": "DE_TEST_10.json",
+    "length": 10,
+    "language": "de",
+    "translateLanguage": "zh_CN",
+    "version": 1,
+    "type": "word",
+    "isDefault": false,
+    "recommended": true,
+    "userId": "00000000-0000-0000-0000-000000000001",
+    "createdAt": "2026-12-20 00:00:00.000000",
+    "updatedAt": "2026-12-20 00:00:00.000000",
+    "cover": null,
+    "hidden": false,
+    "category": "德语",
+    "tags": ["基础测试"]
   }
 ]

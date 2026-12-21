@@ -226,6 +226,7 @@ export const useBaseStore = defineStore('base', {
         this.word.bookList[this.word.studyIndex].words = shallowReactive(val.words)
         this.word.bookList[this.word.studyIndex].id = val.id
         this.word.bookList[this.word.studyIndex].enName = val.enName
+        this.word.bookList[this.word.studyIndex].language = val.language
         this.word.bookList[this.word.studyIndex].length = val.length
         this.word.bookList[this.word.studyIndex].perDayStudyNumber = val.perDayStudyNumber
         this.word.bookList[this.word.studyIndex].lastLearnIndex = val.lastLearnIndex

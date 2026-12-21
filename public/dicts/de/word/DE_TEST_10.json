@@ -1,0 +1,162 @@
+[
+  {
+    "id": 900001,
+    "word": "der Apfel",
+    "phonetic0": "ˈapfəl",
+    "phonetic1": "ˈapfəl",
+    "trans": [
+      { "pos": "der / n.", "cn": "苹果（复数：die Äpfel）" }
+    ],
+    "sentences": [
+      { "c": "Der Apfel ist sehr süß.", "cn": "这个苹果很甜。" }
+    ],
+    "phrases": [],
+    "synos": [],
+    "relWords": { "root": "", "rels": [] },
+    "etymology": []
+  },
+  {
+    "id": 900002,
+    "word": "das Mädchen",
+    "phonetic0": "ˈmɛːtçən",
+    "phonetic1": "ˈmɛːtçən",
+    "trans": [
+      { "pos": "das / n.", "cn": "女孩（复数：die Mädchen）" }
+    ],
+    "sentences": [
+      { "c": "Das Mädchen liest ein Buch.", "cn": "这个女孩在看一本书。" }
+    ],
+    "phrases": [],
+    "synos": [],
+    "relWords": { "root": "", "rels": [] },
+    "etymology": []
+  },
+  {
+    "id": 900003,
+    "word": "die Straße",
+    "phonetic0": "ˈʃtʁaːsə",
+    "phonetic1": "ˈʃtʁaːsə",
+    "trans": [
+      { "pos": "die / n.", "cn": "街道，马路（复数：die Straßen）" }
+    ],
+    "sentences": [
+      { "c": "Die Straße ist heute sehr ruhig.", "cn": "今天这条街很安静。" }
+    ],
+    "phrases": [],
+    "synos": [],
+    "relWords": { "root": "", "rels": [] },
+    "etymology": []
+  },
+  {
+    "id": 900004,
+    "word": "die Übung",
+    "phonetic0": "ˈyːbʊŋ",
+    "phonetic1": "ˈyːbʊŋ",
+    "trans": [
+      { "pos": "die / n.", "cn": "练习，锻炼（复数：die Übungen）" }
+    ],
+    "sentences": [
+      { "c": "Diese Übung hilft beim Lernen.", "cn": "这个练习有助于学习。" }
+    ],
+    "phrases": [],
+    "synos": [],
+    "relWords": { "root": "", "rels": [] },
+    "etymology": []
+  },
+  {
+    "id": 900005,
+    "word": "der Schlüssel",
+    "phonetic0": "ˈʃlʏsl̩",
+    "phonetic1": "ˈʃlʏsl̩",
+    "trans": [
+      { "pos": "der / n.", "cn": "钥匙（复数：die Schlüssel）" }
+    ],
+    "sentences": [
+      { "c": "Wo ist der Schlüssel für das Haus?", "cn": "房子的钥匙在哪里？" }
+    ],
+    "phrases": [],
+    "synos": [],
+    "relWords": { "root": "", "rels": [] },
+    "etymology": []
+  },
+  {
+    "id": 900006,
+    "word": "das Öl",
+    "phonetic0": "øːl",
+    "phonetic1": "øːl",
+    "trans": [
+      { "pos": "das / n.", "cn": "油，石油（复数：die Öle）" }
+    ],
+    "sentences": [
+      { "c": "Wir brauchen etwas Öl zum Kochen.", "cn": "我们做饭需要一点油。" }
+    ],
+    "phrases": [],
+    "synos": [],
+    "relWords": { "root": "", "rels": [] },
+    "etymology": []
+  },
+  {
+    "id": 900007,
+    "word": "der König",
+    "phonetic0": "ˈkøːnɪç",
+    "phonetic1": "ˈkøːnɪç",
+    "trans": [
+      { "pos": "der / n.", "cn": "国王（复数：die Könige）" }
+    ],
+    "sentences": [
+      { "c": "Der König lebte in einem großen Schloss.", "cn": "国王住在一座大城堡里。" }
+    ],
+    "phrases": [],
+    "synos": [],
+    "relWords": { "root": "", "rels": [] },
+    "etymology": []
+  },
+  {
+    "id": 900008,
+    "word": "die Ärztin",
+    "phonetic0": "ˈɛʁtstɪn",
+    "phonetic1": "ˈɛʁtstɪn",
+    "trans": [
+      { "pos": "die / n.", "cn": "女医生（复数：die Ärztinnen）" }
+    ],
+    "sentences": [
+      { "c": "Die Ärztin spricht sehr freundlich.", "cn": "这位女医生说话很友善。" }
+    ],
+    "phrases": [],
+    "synos": [],
+    "relWords": { "root": "", "rels": [] },
+    "etymology": []
+  },
+  {
+    "id": 900009,
+    "word": "der Fuß",
+    "phonetic0": "fuːs",
+    "phonetic1": "fuːs",
+    "trans": [
+      { "pos": "der / n.", "cn": "脚，英尺（复数：die Füße）" }
+    ],
+    "sentences": [
+      { "c": "Mein linker Fuß tut weh.", "cn": "我的左脚有点疼。" }
+    ],
+    "phrases": [],
+    "synos": [],
+    "relWords": { "root": "", "rels": [] },
+    "etymology": []
+  },
+  {
+    "id": 900010,
+    "word": "das Bücherregal",
+    "phonetic0": "ˈbyːçɐʁeˌɡaːl",
+    "phonetic1": "ˈbyːçɐʁeˌɡaːl",
+    "trans": [
+      { "pos": "das / n.", "cn": "书架（复数：die Bücherregale）" }
+    ],
+    "sentences": [
+      { "c": "Das Bücherregal steht neben dem Fenster.", "cn": "书架在窗户旁边。" }
+    ],
+    "phrases": [],
+    "synos": [],
+    "relWords": { "root": "", "rels": [] },
+    "etymology": []
+  }
+]

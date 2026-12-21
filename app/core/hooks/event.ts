@@ -4,6 +4,8 @@ import {useSettingStore} from '../stores'
 import {isMobile} from '../utils'
 import {Toast} from '@/base'
 
+const GERMAN_SPECIAL_CHAR_RE = /^[äöüßÄÖÜ]$/
+
 const CODE_TO_CHAR: Record<string, string> = {
   ...Object.fromEntries('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => [`Key${c}`, c.toLowerCase()])),
   ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`Digit${i}`, String(i)])),
@@ -146,6 +148,7 @@ export function useEventListener(type: string, listener: EventListenerOrEventLis
 
       const hiddenInput = ensureMobileInput()
       let isComposing = false
+      let isDeadKeyComposing = false
 
       const createSyntheticEvent = (payload: { key: string; code?: string; keyCode: number }) => {
         const base = {
@@ -171,14 +174,21 @@ export function useEventListener(type: string, listener: EventListenerOrEventLis
         invokeListener(createSyntheticEvent(payload))
       }
 
+      const handleBlur = () => {
+        isDeadKeyComposing = false
+      }
+
       const handleCompositionStart = () => {
         // console.log('handleCompositionStart',Date.now())
         isComposing = true
-        Toast.warning('请切换到英文输入')
+        if (!isDeadKeyComposing) {
+          Toast.warning('请切换到英文输入')
+        }
       }
 
       const handleCompositionEnd = (event: CompositionEvent) => {
         isComposing = false
+        isDeadKeyComposing = false
         if (!event.data) {
           hiddenInput.value = ' '
           return
@@ -238,12 +248,28 @@ export function useEventListener(type: string, listener: EventListenerOrEventLis
           //todo 这里不能直接设置值，会报错，后续可以用合成事件优化
           return
         }
+        if (e.key === 'Dead') {
+          isDeadKeyComposing = true
+          return
+        }
+        if (e.key === 'Escape') {
+          isDeadKeyComposing = false
+        }
+        if (e.isComposing && isDeadKeyComposing) {
+          return
+        }
+        if (!e.isComposing) {
+          isDeadKeyComposing = false
+        }
         if (emitInputKeys.has(e.key)) return
         // console.log('windowListener', Date.now(), emitInputKeys)
         invokeListener(e)
         emitWindowsKeys.add(e.key)
         setTimeout(() => emitWindowsKeys.delete(e.key), 30)
       }
+
+      hiddenInput.addEventListener('blur', handleBlur)
+      registerCleanup(() => hiddenInput.removeEventListener('blur', handleBlur))
 
       hiddenInput.addEventListener('compositionstart', handleCompositionStart)
       registerCleanup(() => hiddenInput.removeEventListener('compositionstart', handleCompositionStart))
@@ -345,6 +371,7 @@ export function useStartKeyboardEventListener() {
         // 非英文模式下，输入区域的 keyCode 均为 229时，
         if (
           ((e.keyCode >= 65 && e.keyCode <= 90) ||
+            GERMAN_SPECIAL_CHAR_RE.test(e.key) ||
             (e.keyCode >= 48 && e.keyCode <= 57) ||
             (e.keyCode >= 96 && e.keyCode <= 105) ||
             // 空格键已经在上面处理过了
@@ -363,7 +390,7 @@ export function useStartKeyboardEventListener() {
             e.keyCode === 229) &&
           //当按下功能键时，不阻止事件传播
           !e.ctrlKey &&
-          !e.altKey
+          (!e.altKey || GERMAN_SPECIAL_CHAR_RE.test(e.key))
         ) {
           if (isMobile() && e.keyCode === 229 && e.key === 'Unidentified') {
             // 安卓软键盘在keydown阶段不会提供字符，等待input/composition事件来派发实际输入

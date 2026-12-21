@@ -303,8 +303,9 @@ onMounted(async () => {
       if (!runtimeStore.editDict.words.length && !runtimeStore.editDict.custom && !runtimeStore.editDict.system) {
         loading = true
         let dictList = await fetch(resourceWrap(DICT_LIST.WORD.ALL)).then(r => r.json())
-        let dict = await _getDictDataByUrl(runtimeStore.editDict)
         let r = dictList.find(v => [v.enName, v.id].includes(runtimeStore.editDict.id))
+        if (r?.language) runtimeStore.editDict.language = r.language
+        let dict = await _getDictDataByUrl(runtimeStore.editDict)
         if (r) {
           runtimeStore.editDict.words = dict.words
           runtimeStore.editDict.id = r.id
