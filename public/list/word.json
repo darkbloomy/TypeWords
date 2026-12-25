@@ -478,5 +478,77 @@
     "tags": [
       "PET"
     ]
+  },
+  {
+    "id": 900020,
+    "enName": "anki_gaojitihuan",
+    "name": "Anki 高级替换",
+    "description": "自建 Anki 英语高级替换词库",
+    "categoryId": 5,
+    "url": "Anki_GaoJiTiHuan.json",
+    "length": 215,
+    "language": "en",
+    "translateLanguage": "zh_CN",
+    "version": 1,
+    "type": "word",
+    "isDefault": false,
+    "recommended": false,
+    "userId": "00000000-0000-0000-0000-000000000001",
+    "createdAt": "2026-12-25 15:13:24.000000",
+    "updatedAt": "2026-12-25 15:14:02.000000",
+    "cover": null,
+    "hidden": false,
+    "category": "自建词库",
+    "tags": [
+      "自建词库"
+    ]
+  },
+  {
+    "id": 900021,
+    "enName": "anki_german_daily",
+    "name": "Anki 德语日常词汇",
+    "description": "自建 Anki 德语日常词汇词库",
+    "categoryId": 5,
+    "url": "Anki_GermanDaily.json",
+    "length": 516,
+    "language": "de",
+    "translateLanguage": "zh_CN",
+    "version": 1,
+    "type": "word",
+    "isDefault": false,
+    "recommended": false,
+    "userId": "00000000-0000-0000-0000-000000000001",
+    "createdAt": "2026-12-25 15:13:24.000000",
+    "updatedAt": "2026-12-25 15:14:02.000000",
+    "cover": null,
+    "hidden": false,
+    "category": "自建词库",
+    "tags": [
+      "自建词库"
+    ]
+  },
+  {
+    "id": 900022,
+    "enName": "anki_english_learning",
+    "name": "Anki 英语积累",
+    "description": "自建 Anki 英语词汇与地道表达词库",
+    "categoryId": 5,
+    "url": "Anki_EnglishLearning.json",
+    "length": 645,
+    "language": "en",
+    "translateLanguage": "zh_CN",
+    "version": 1,
+    "type": "word",
+    "isDefault": false,
+    "recommended": false,
+    "userId": "00000000-0000-0000-0000-000000000001",
+    "createdAt": "2026-12-25 15:13:24.000000",
+    "updatedAt": "2026-12-25 15:14:02.000000",
+    "cover": null,
+    "hidden": false,
+    "category": "自建词库",
+    "tags": [
+      "自建词库"
+    ]
   }
 ]
